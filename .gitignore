@@ -30,3 +30,19 @@ cpu-armv8*.so
 # Signing material - never commit keystores
 *.keystore
 *.jks
+
+# Legacy prototype snapshots (not part of the Android or desktop applications)
+/main_backup.py
+/main_before_*.py
+/main_before_*.kv
+/nova*_backup.py
+/nova_before_*.py
+
+# Generated diagnostics and decompiler output
+/nova_log.txt
+/nova_llama_output.txt
+/nova_test.txt
+/inference.txt
+/init.txt
+/loadmodel.txt
+/rebuild.txt
