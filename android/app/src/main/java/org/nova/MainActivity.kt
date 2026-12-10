@@ -1533,15 +1533,15 @@ class MainActivity : Activity() {
                     if (newBubble) showFollowUps()
                     // blank, one-word or looping answers from tiny models:
                     // retry once with a firmer instruction instead of garbage
-                    val needsCodeRetry = isCodeRequestText(userText) &&
-                        !looksLikeCompleteCode(stripThinking(replyMsg.text))
+                    val needsCodeRetry = TextHeuristics.isCodeRequestText(userText) &&
+                        !TextHeuristics.looksLikeCompleteCode(stripThinking(replyMsg.text))
                     // A long, coherent reply can have low lexical overlap with a
                     // notes-heavy prompt. Do not erase it and silently restart based
                     // on that weak heuristic; reserve derailed-answer retries for
                     // short outputs, where the signal is more useful.
                     val retryCheckText = stripThinking(replyMsg.text)
                     if (!speechCancelled && newBubble && userText != null && !replyRetried &&
-                        (isDegenerateReply(retryCheckText) ||
+                        (TextHeuristics.isDegenerateReply(retryCheckText) ||
                             (retryCheckText.length < 600 && chatDerailed(retryCheckText, prompt)) ||
                             needsCodeRetry)) {
                         replyRetried = true
@@ -1549,7 +1549,7 @@ class MainActivity : Activity() {
                         pendingQaKey = null
                         replyMsg.text = ""
                         adapter.setLastText("")
-                        val retryPrompt = if (isCodeRequestText(userText)) {
+                        val retryPrompt = if (TextHeuristics.isCodeRequestText(userText)) {
                             "Recheck the code you just attempted for this request: $userText\n" +
                                 "Return one complete, corrected, runnable code block. Verify imports, syntax, types, function calls, and missing sections. " +
                                 "Do not summarize the code, use placeholders, or repeat a broken draft. If the earlier draft was incomplete, replace it fully."
@@ -1741,63 +1741,6 @@ class MainActivity : Activity() {
                 }
             }
         }
-    }
-
-    /** Code-specific answer checks: retry obvious incomplete code once. */
-    private fun isCodeRequestText(text: String?): Boolean {
-        if (text.isNullOrBlank()) return false
-        return Regex("(?i)\\b(write|generate|create|make|build|give me)\\b[^.]{0,40}\\b(code|program|script|function|class|snippet|app)\\b|\\bcode\\s+(for|to)\\b").containsMatchIn(text)
-    }
-
-    private fun looksLikeCompleteCode(answer: String): Boolean {
-        val fences = Regex("\\x60{3}").findAll(answer).count()
-        if (fences < 2 || fences % 2 != 0) return false
-        val blocks = Regex("(?s)\\x60{3}[\\w+#.-]*\\s*(.*?)\\x60{3}").findAll(answer).map { it.groupValues[1].trim() }.toList()
-        if (blocks.isEmpty()) return false
-        val code = blocks.joinToString("\\n")
-        if (code.length < 30) return false
-        if (Regex("(?i)(rest of (the )?code|implementation omitted|insert code here|your code here|\\.\\.\\.)").containsMatchIn(code)) return false
-        return true
-    }
-
-    /** Word edit distance (capped at 3) - fuzzy matching for typed/spoken commands. */
-    private fun editDistance(a: String, b: String): Int {
-        if (a == b) return 0
-        if (Math.abs(a.length - b.length) > 2) return 3
-        val dp = IntArray(b.length + 1) { it }
-        for (i in 1..a.length) {
-            var prev = dp[0]
-            dp[0] = i
-            for (j in 1..b.length) {
-                val tmp = dp[j]
-                dp[j] = minOf(dp[j] + 1, dp[j - 1] + 1,
-                    prev + if (a[i - 1] == b[j - 1]) 0 else 1)
-                prev = tmp
-            }
-        }
-        return dp[b.length]
-    }
-
-    /** True when a reply is blank, one or two words, or stuck repeating
-     *  the same line over and over - too broken to show as-is. */
-    private fun isDegenerateReply(t: String): Boolean {
-        val s = t.trim().removeSuffix("\u23F9").trim()
-        if (s.isEmpty()) return true
-        if (s.split(Regex("\\s+")).filter { it.isNotBlank() }.size <= 2) return true
-        // the same line (or bullet) 3+ times = the model is in a loop
-        val counts = HashMap<String, Int>()
-        for (raw in s.lines()) {
-            val line = raw.trim().removePrefix("* ").removePrefix("- ").trim()
-            if (line.length >= 15) {
-                // v6.1.0: numbers normalized so 'published in 1948 /
-                // 1951 / 1952 ...' counts as one repeated line
-                val key = Regex("\\d+").replace(line, "#")
-                val c = (counts[key] ?: 0) + 1
-                counts[key] = c
-                if (c >= 3) return true
-            }
-        }
-        return false
     }
 
     /** v0.8.1: live progress for the summarizers — the token stream is
@@ -2771,7 +2714,7 @@ class MainActivity : Activity() {
         }
         // fuzzy token matching: one typo ("torch of", "flah") still works
         val toks = t2.lowercase().split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }
-        fun near(want: String): Boolean = toks.any { editDistance(it, want) <= 1 }
+        fun near(want: String): Boolean = toks.any { TextHeuristics.editDistance(it, want) <= 1 }
         val hasOn = near("on")
         val hasOff = near("off")
         val torchWord = (near("torch") || near("flashlight") || near("flash") ||
@@ -2886,7 +2829,7 @@ Study:
                 val who = textSched.groupValues[1].trim()
                 val timeStr = textSched.groupValues[2].trim()
                 val msg = textSched.groupValues[3].trim()
-                val ms = parseScheduledTime(timeStr)
+                val ms = ReminderTimeParser.parseScheduledTime(timeStr)
                 when {
                     ms == null -> chatCommandReply(t,
                         "I couldn't read that time - try: text $who at 6:30pm get milk")
@@ -3060,7 +3003,7 @@ Study:
                 return true
             }
             alarm != null -> {
-                val ms = parseReminderTime(alarm.groupValues[1])
+                val ms = ReminderTimeParser.parseReminderTime(alarm.groupValues[1])
                 if (ms == null) { toast("Try: set alarm 6:30am"); return true }
                 val cal = java.util.Calendar.getInstance().apply { timeInMillis = ms }
                 try {
@@ -3976,7 +3919,7 @@ Study:
         if (task.isEmpty()) task = "Reminder"
         if (repeatMs > 0) task = task + " (repeats " + repeatLabel + ")"
 
-        var whenMs = parseReminderTime(timeStr) ?: return
+        var whenMs = ReminderTimeParser.parseReminderTime(timeStr) ?: return
         // weekly: move to the next wanted weekday
         if (weekly != null) {
             val want = listOf("sunday", "monday", "tuesday", "wednesday",
@@ -4016,62 +3959,6 @@ Study:
             }
             .setNegativeButton("Cancel", null)
             .show()
-    }
-
-    private fun parseReminderTime(s: String): Long? {
-        val now = java.util.Calendar.getInstance()
-        val t = s.trim().lowercase()
-        // "in 20 minutes" / "in 3 hours" / "in 45 sec"
-        Regex("(?i)^(?:in\\s+)?(\\d+)\\s*(sec|secs|second|seconds|min|mins|minute|minutes|hour|hours|hr|hrs)\\b").find(t)?.let { mm ->
-            val n = mm.groupValues[1].toLongOrNull() ?: return null
-            val unit = mm.groupValues[2]
-            val ms = when {
-                unit.startsWith("sec") -> n * 1000L
-                unit.startsWith("min") -> n * 60_000L
-                else -> n * 3_600_000L
-            }
-            return now.timeInMillis + ms
-        }
-        // "6pm", "18:30", "9 am", "tomorrow 10am"
-        val tomorrow = t.contains("tomorrow")
-        val tm = Regex("(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)?").find(t.replace("tomorrow", "")) ?: return null
-        var hour = tm.groupValues[1].toIntOrNull() ?: return null
-        val minute = tm.groupValues[2].toIntOrNull() ?: 0
-        val ampm = tm.groupValues[3]
-        if (ampm == "pm" && hour < 12) hour += 12
-        if (ampm == "am" && hour == 12) hour = 0
-        if (hour > 23) return null
-        val cal = java.util.Calendar.getInstance()
-        cal.set(java.util.Calendar.HOUR_OF_DAY, hour)
-        cal.set(java.util.Calendar.MINUTE, minute)
-        cal.set(java.util.Calendar.SECOND, 0)
-        if (tomorrow) cal.add(java.util.Calendar.DAY_OF_YEAR, 1)
-        else if (cal.timeInMillis <= now.timeInMillis) cal.add(java.util.Calendar.DAY_OF_YEAR, 1)
-        return cal.timeInMillis
-    }
-
-    /**
-     * v9.8.0: time parser for the scheduled sends. "in 20 minutes" and
-     * "tomorrow 9am" reuse parseReminderTime's semantics; a bare clock
-     * time ("6pm", "18:30") means TODAY, even when that moment already
-     * passed - the caller answers honestly instead of silently rolling
-     * the send over to tomorrow.
-     */
-    private fun parseScheduledTime(s: String): Long? {
-        val t = s.trim().lowercase()
-        if (t.startsWith("in ") || t.contains("tomorrow")) return parseReminderTime(t)
-        val tm = Regex("(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)?").find(t) ?: return null
-        var hour = tm.groupValues[1].toIntOrNull() ?: return null
-        val minute = tm.groupValues[2].toIntOrNull() ?: 0
-        val ampm = tm.groupValues[3]
-        if (ampm == "pm" && hour < 12) hour += 12
-        if (ampm == "am" && hour == 12) hour = 0
-        if (hour > 23) return null
-        val cal = java.util.Calendar.getInstance()
-        cal.set(java.util.Calendar.HOUR_OF_DAY, hour)
-        cal.set(java.util.Calendar.MINUTE, minute)
-        cal.set(java.util.Calendar.SECOND, 0)
-        return cal.timeInMillis
     }
 
     // v9.8.0: phone-command answers that belong in the chat, not a toast
