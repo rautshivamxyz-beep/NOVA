@@ -27,6 +27,8 @@ The Android app source is under `android/app/src/main/java/org/nova/`.
 - `ChatText.kt` — chat text formatting and presentation helpers.
 - `ChatStore.kt` — conversation persistence.
 - `ChatsActivity.kt` — conversation history and selection.
+- `ReplyTextCleaner.kt` — pure reply cleanup and quoted-question checks; Android knowledge-grounding checks remain in `MainActivity.kt`.
+- `TextHeuristics.kt` — pure code-response checks, short/repeated reply detection, and typo-distance matching.
 
 `MainActivity.kt` is currently a large coordinator. When adding a feature, prefer a focused class or helper for independent logic rather than adding another unrelated responsibility to this file. Extract existing behavior in small changes and run the Android build after each extraction.
 
@@ -52,6 +54,7 @@ Keep model lifecycle and inference coordination in this group. UI screens should
 
 - `Planner.kt`, `PlannerActivity.kt`, `ReminderStore.kt`, and `ReminderReceiver.kt` — planning and reminder behavior.
 - `Study.kt`, `Exams.kt`, and `ExamsActivity.kt` — study and exam tools.
+- `ReminderTimeParser.kt` — pure time parsing shared by reminders and scheduled sends.
 
 ### Platform and supporting features
 
@@ -71,6 +74,7 @@ The desktop code is under `desktop/`. The Windows host is in `desktop/windows/`;
 
 - Follow `.editorconfig` for whitespace, line endings, and indentation.
 - Android debug build: run `cd android` followed by `./gradlew assembleDebug` (or `gradlew.bat assembleDebug` on Windows).
+- Pure helper tests live beside the application source under `android/app/src/test/java/org/nova/` (including `TextHeuristicsTest`, `ReplyTextCleanerTest`, and `ReminderTimeParserTest`).
 - Use the repository's GitHub Actions workflows to verify APK, desktop, and automated checks. Inspect the failing job's first real error rather than relying only on the final summary.
 
 ## Repository hygiene
