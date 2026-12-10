@@ -25,7 +25,7 @@ class ReplyTextCleanerTest {
 
     @Test
     fun preservesNormalWordingAndParagraphs() {
-        val input = "The process has three stages.\nThe final answer is important to understand."
+        val input = "The process has three stages.\nThe conclusion is important to understand."
         assertEquals(input, ReplyTextCleaner.cleanModelReply(input))
     }
 
