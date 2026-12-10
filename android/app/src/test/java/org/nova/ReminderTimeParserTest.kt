@@ -15,9 +15,9 @@ class ReminderTimeParserTest {
         val result = ReminderTimeParser.parseReminderTime("in 2 minutes")
         val after = System.currentTimeMillis()
 
-        assertNotNull(result)
-        assertTrue(result!! >= before + 120_000L)
-        assertTrue(result <= after + 120_000L)
+        val timestamp = result ?: error("Expected a parsed reminder time")
+        assertTrue(timestamp >= before + 120_000L)
+        assertTrue(timestamp <= after + 120_000L)
     }
 
     @Test
@@ -57,9 +57,9 @@ class ReminderTimeParserTest {
         val result = ReminderTimeParser.parseScheduledTime("in 3 minutes")
         val after = System.currentTimeMillis()
 
-        assertNotNull(result)
-        assertTrue(result!! >= before + 180_000L)
-        assertTrue(result <= after + 180_000L)
+        val timestamp = result ?: error("Expected a parsed scheduled-send time")
+        assertTrue(timestamp >= before + 180_000L)
+        assertTrue(timestamp <= after + 180_000L)
     }
 
     @Test
