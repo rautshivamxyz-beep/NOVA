@@ -1249,9 +1249,7 @@ class MainActivity : Activity() {
         // knowledge material is available. Failed store checks fail open.
         val hasMaterial = try {
             org.nova.ncie.android.NcieKnowledge.hasDocs(this) || WikiCore.isReady(this)
-        } catch (e: Exception) {
-            true
-        }
+        } catch (e: Exception) { true }
         return org.nova.ncie.android.NcieClaim.check(cleaned, hasMaterial)
     }
 
