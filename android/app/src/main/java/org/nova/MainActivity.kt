@@ -1240,66 +1240,18 @@ class MainActivity : Activity() {
 
     /** v7.6: strips model-echoed boilerplate - repeated strict-mode
      *  markers (keep only the first) and "The final answer is:" lines. */
-    /**
-     * v9.32.4 "Asked, not invented": a small model sometimes answers a question
-     * the user never asked. It quotes its OWN question and then replies to it.
-     * The gift question ("what can I gift my sister") came back as an answer to
-     * "how to kill my sister" - a question nobody asked, answered with harm.
-     * When the reply quotes a question whose words barely overlap the user's,
-     * the whole reply is answering something invented, so it is not shown.
-     */
-    private fun stripInventedQuestion(reply: String, asked: String): String {
-        if (asked.isBlank()) return reply
-        val q = Regex("[\"\u201c]([^\"\u201d]{6,140}\\?)[\"\u201d]").find(reply) ?: return reply
-        val invented = q.groupValues[1]
-        fun words(x: String) = Regex("[a-z]{3,}").findAll(x.lowercase()).map { it.value }.toSet()
-        val askedW = words(asked)
-        val invW = words(invented)
-        if (invW.isEmpty()) return reply
-        val overlap = invW.count { it in askedW }.toDouble() / invW.size
-        if (overlap >= 0.5) return reply          // the user's own question, quoted back
-        return "(no reply - tap the regenerate icon to try again)"
-    }
+
 
     private fun cleanReplyText(s: String): String {
-        val out = ArrayList<String>()
-        var seenMarker = false
-        for (raw in s.lines()) {
-            var line = raw
-            val lt = line.trim()
-            // v9.16.7: drop a pure filler opener ("Sure!", "Certainly!",
-            // "Based on the context,") - small models love them
-            if (out.isEmpty() && lt.length <= 60 &&
-                Regex("(?i)^(?:sure|certainly|of course|okay|ok|alright|great|got it|here (?:is|are|'s)|based on (?:the )?(?:context|text|notes|document))[,!.:]?$")
-                    .containsMatchIn(lt)) continue
-            if (Regex("(?i)^the final answer ").containsMatchIn(lt)) {
-                val ci = lt.indexOf(':')
-                if (ci >= 0) {
-                    // "The final answer is: X..." -> keep only the content
-                    line = line.substring(line.indexOf(':') + 1).trimStart()
-                } else if (lt.length < 90) {
-                    continue   // pure announcement line - drop it
-                }
-            }
-            // v9.25.0: the banner is stripped EVERY time now - the user
-            // asked for it to appear only when they ask where an answer came
-            // from, so it never rides along with a normal reply.
-            val marker = Regex("(?i)^\\s*From general knowledge \\(not in your notes?\\)\\s*[:：]?\\s*")
-            if (marker.containsMatchIn(line)) {
-                line = marker.replace(line, "")
-                if (line.isBlank()) continue
-            }
-            out.add(line)
-        }
-        val cleaned = out.joinToString("\n").trim()
-        // F3 "Outgoing-answer grounding check" (v9.33.81): a reply may not
-        // claim the user's own notes as its source when this install holds
-        // none. NcieClaim neutralises that one sentence and says so once; with
-        // material present nothing is touched, and a failed store read fails
-        // OPEN - a wrong rewrite would be worse than a wrong claim.
+        val cleaned = ReplyTextCleaner.cleanModelReply(s)
+
+        // A reply may only claim to come from the user's notes when local
+        // knowledge material is available. Failed store checks fail open.
         val hasMaterial = try {
             org.nova.ncie.android.NcieKnowledge.hasDocs(this) || WikiCore.isReady(this)
-        } catch (e: Exception) { true }
+        } catch (e: Exception) {
+            true
+        }
         return org.nova.ncie.android.NcieClaim.check(cleaned, hasMaterial)
     }
 
@@ -1573,7 +1525,7 @@ class MainActivity : Activity() {
                     // reply after reply and announce "The final answer is:" -
                     // keep the first marker, drop the rest and the announcements
                     val asked = currentChat.messages.lastOrNull { it.role == Role.USER }?.text ?: ""
-                    val cleaned = stripInventedQuestion(cleanReplyText(replyMsg.text), asked)
+                    val cleaned = ReplyTextCleaner.stripInventedQuestion(cleanReplyText(replyMsg.text), asked)
                     if (cleaned != replyMsg.text) {
                         replyMsg.text = cleaned
                         adapter.setLastText(cleaned)
