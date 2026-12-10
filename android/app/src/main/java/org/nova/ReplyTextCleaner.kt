@@ -48,7 +48,7 @@ internal object ReplyTextCleaner {
 
     fun stripInventedQuestion(reply: String, asked: String): String {
         if (asked.isBlank()) return reply
-        val quotedQuestion = Regex("[\\\"\\u201c]([^\\\"\\u201d]{6,140}\\?)[\\\"\\u201d]")
+        val quotedQuestion = Regex("""["“]([^”"]{6,140}\?)["”]""")
             .find(reply) ?: return reply
         val inventedWords = words(quotedQuestion.groupValues[1])
         val askedWords = words(asked)
