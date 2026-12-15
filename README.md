@@ -103,7 +103,13 @@ The app uses the Android llama.cpp binding at `android/app/libs/llama-release.aa
 
 ## Developer notes
 
-- The native Android app in `android/` is the current app. Root-level files such as `main.py`, `nova.py`, `main.kv`, and `buildozer.spec` are from an older Kivy prototype; they are not the native Android entry point.
+- `android/` contains the maintained native Android application.
+- `desktop/` contains the Windows desktop host and its local interface. Read `desktop/README.md` before changing desktop packaging or launcher behavior.
+- `.github/workflows/` contains build and test automation. Check workflow references before removing scripts or data used by CI.
+- `tmp/` contains versioned patch scripts used by repository automation. Do not treat it as disposable build output.
+- `.editorconfig` is the formatting baseline for the project.
+- Old Kivy prototypes, backup snapshots, decompilation dumps, and device logs are not part of the active source tree.
 - NOVA runs one local model at a time.
 - Model quality, speed, licensing, and memory use depend on the selected GGUF model and device.
 - The project uses llama.cpp and its Android binding. Check the relevant upstream and model licenses before redistributing builds or models.
+- See [CODEBASE.md](CODEBASE.md) for a map of the source files and project boundaries.
