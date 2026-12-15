@@ -59,15 +59,27 @@ The debug APK should be at `android/app/build/outputs/apk/debug/app-debug.apk` r
 
 ## NOVA Desktop for Windows
 
-A separate Windows desktop build is available from the repository's [NOVA Desktop workflow](https://github.com/rautshivamxyz-beep/NOVA/actions/workflows/nova-desktop-windows.yml).
+NOVA Desktop is a standalone Windows application that opens in its own **NOVA.exe** window. It uses a local llama.cpp engine; it does not use BlueStacks or open a browser tab.
 
-1. Open the workflow and download the `NOVA-Desktop-Windows-CUDA` artifact from a successful run.
-2. Extract the ZIP, then put one GGUF model in its `models` folder.
-3. Double-click `start-nova-windows.bat`. The browser opens after the local model is ready.
-4. Optionally run `create-desktop-shortcut.bat` once to add a NOVA icon to the Windows desktop.
+### Download and start
 
-NOVA Desktop uses a local llama.cpp engine with NVIDIA CUDA and CPU fallback. It does not call cloud AI APIs. The browser UI communicates only with the engine bound to `127.0.0.1`. See [desktop/README.md](desktop/README.md) for setup and troubleshooting.
+The [Windows build workflow](https://github.com/rautshivamxyz-beep/NOVA/actions/workflows/nova-desktop-windows.yml) publishes two artifacts after a successful run:
 
+- **NOVA-Windows-Installer** — the standard per-user Windows installer.
+- **NOVA-Native-Windows** — a portable ZIP containing the desktop application.
+
+For the installer, download and run `NOVA-Setup.exe`. For the portable version, extract the ZIP to a writable folder and start `NOVA.exe`.
+
+### Add your local model
+
+1. Place a compatible `.gguf` model in `%LOCALAPPDATA%\NOVA\models\`.
+2. Launch NOVA and select the model to load.
+3. Start chatting. After the app and model are on the PC, local inference works without an internet connection.
+
+The Microsoft WebView2 Runtime is required for the embedded app window. It is already present on most current Windows 10/11 systems; install it once only if Windows reports that it is missing.
+
+The Windows build includes an NVIDIA CUDA backend for supported GPUs, with CPU fallback. See [desktop/README.md](desktop/README.md) for the complete installation, privacy, model-path, and GPU notes.
+ 
 ## Common problems
 
 - **The app says no model is loaded:** Open **Models**, download a compatible model, and tap **Load**.
