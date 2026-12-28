@@ -496,8 +496,8 @@ android {
         // v9.33.168: topic-retrieved compact chat memory on context rebuild; no per-turn inference cost.
         // v9.33.167: prevent stale factual answers from both cache reads and writes;
         //   expand current-fact detection and explicit correction challenges.
-        versionCode 336
-        versionName '9.33.168'
+        versionCode 337
+        versionName '9.33.169'
         // v6.0.0: arm64 only by default. CI also builds a universal APK
         // (arm64 + x86_64, for emulators/Chromebooks) with:
         //   gradle assembleRelease -PNOVA_ABIS=arm64-v8a,x86_64
