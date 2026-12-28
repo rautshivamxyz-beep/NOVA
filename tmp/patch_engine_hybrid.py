@@ -101,7 +101,7 @@ static llama_context *init_context(llama_model *model, const int n_ctx = DEFAULT
 """, """    g_model = model;
     const int trained_context = llama_model_n_ctx_train(model);
     if (trained_context > 0) {
-        g_nova_context_size = std::min(g_nova_context_size, trained_context);
+        g_nova_context_size = std::min(g_nova_context_size, (int) trained_context);
     }
     return 0;
 }
