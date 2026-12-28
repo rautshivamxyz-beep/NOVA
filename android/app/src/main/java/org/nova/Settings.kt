@@ -128,6 +128,11 @@ class Settings(context: Context) {
         get() = prefs.getBoolean(KEY_STRICT, false)
         set(value) = prefs.edit().putBoolean(KEY_STRICT, value).apply()
 
+    /** Storage-backed GGUF weight mapping for memory-constrained phones. */
+    var hybridMemory: Boolean
+        get() = prefs.getBoolean(KEY_HYBRID_MEMORY, true)
+        set(value) = prefs.edit().putBoolean(KEY_HYBRID_MEMORY, value).apply()
+
     /** v5.7.0: speculative decoding - the Qwen3 0.6B draft proposes tokens
      *  that the main model verifies in batches.
      *
@@ -306,6 +311,7 @@ class Settings(context: Context) {
         private const val KEY_ONLINE_LEARN = "online_learning"
         private const val KEY_STRICT = "strict_mode"
         private const val KEY_SPEC = "spec_decoding"
+        private const val KEY_HYBRID_MEMORY = "hybrid_memory"
         private const val KEY_ADAPTIVE_CTX = "adaptive_context"
         private const val KEY_PROXY_ENABLED = "proxy_enabled"
         private const val KEY_PROXY_HOST = "proxy_host"
