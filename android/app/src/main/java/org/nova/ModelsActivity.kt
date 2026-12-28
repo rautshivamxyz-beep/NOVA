@@ -427,9 +427,10 @@ class ModelsActivity : Activity() {
                 val memoryPlan = NovaEngine.activeMemoryPlan
                 val warning = memoryPlan?.warning
                 if (!warning.isNullOrBlank()) {
+                    val profileDescription = memoryPlan?.description ?: "Unknown profile"
                     AlertDialog.Builder(this@ModelsActivity)
                         .setTitle("Hybrid memory notice")
-                        .setMessage(warning + "\n\nApplied profile: " + memoryPlan.description)
+                        .setMessage(warning + "\n\nApplied profile: " + profileDescription)
                         .setPositiveButton("Continue") { _, _ ->
                             setResult(Activity.RESULT_OK)
                             finish()
