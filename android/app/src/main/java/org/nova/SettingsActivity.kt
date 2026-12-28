@@ -161,6 +161,20 @@ class SettingsActivity : Activity() {
                 recreate()
             })
 
+        // Hybrid model memory: visible without enabling advanced settings because
+        // it is particularly useful on 4 GB devices.
+        group(col, "MODEL MEMORY",
+            NovaUi.switchRow(this, "Hybrid mmap for model weights", settings.hybridMemory) {
+                settings.hybridMemory = it
+                toast(if (it) "Hybrid mmap applies on the next model load" else
+                    "Standard loading applies on the next model load")
+            },
+            NovaUi.small(this,
+                "Maps GGUF weights from storage and lets Android manage the RAM page cache. " +
+                    "Context and batch sizes are reduced automatically on low-memory phones. " +
+                    "KV cache is still held in RAM; it is not moved to storage.")
+        )
+
         // Optional integrations are hidden by default to keep everyday settings focused.
         if (settings.showAdvancedSettings) {
         // v9.22.0 "Busy replies": what NOVA says for you while you are busy.
