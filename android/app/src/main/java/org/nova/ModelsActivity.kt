@@ -424,9 +424,22 @@ class ModelsActivity : Activity() {
             if (ok) {
                 settings.lastModelPath = f.absolutePath
                 settings.lastModelLabel = ModelCatalog.labelFor(f)
-                toast("Model ready")
-                setResult(Activity.RESULT_OK)
-                finish()
+                val memoryPlan = NovaEngine.activeMemoryPlan
+                val warning = memoryPlan?.warning
+                if (!warning.isNullOrBlank()) {
+                    AlertDialog.Builder(this@ModelsActivity)
+                        .setTitle("Hybrid memory notice")
+                        .setMessage(warning + "\n\nApplied profile: " + memoryPlan.description)
+                        .setPositiveButton("Continue") { _, _ ->
+                            setResult(Activity.RESULT_OK)
+                            finish()
+                        }
+                        .show()
+                } else {
+                    toast(memoryPlan?.let { "Model ready · " + it.description } ?: "Model ready")
+                    setResult(Activity.RESULT_OK)
+                    finish()
+                }
             } else {
                 toast("Failed to load ${f.name}")
             }
