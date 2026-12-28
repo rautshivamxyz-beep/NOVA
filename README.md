@@ -35,6 +35,21 @@ Use the in-app RAM recommendation first; these rough guidelines are only a start
 
 A smaller quantized model (for example, Q4 or Q3) usually needs less memory. Bigger models are not automatically better on a phone: if a model does not fit, NOVA may become slow or Android may close it.
 
+## Hybrid memory on Android (experimental)
+
+NOVA's Android llama.cpp engine has an optional **Hybrid mmap** profile for memory-constrained phones.
+
+- llama.cpp maps the GGUF model file from its existing storage location and enables its lazy tensor-row loading mode where the model architecture supports it.
+- Android/Linux controls the mapped file's page cache: recently used pages may stay in RAM, while clean pages can be reclaimed under memory pressure. NOVA does not invent a layer-importance ranking or copy the weights into a second cache file.
+- Every transformer layer is still required for normal inference. A page that is evicted may need to be read from storage again, which can make generation slow.
+- KV cache remains in RAM. NOVA's existing quantized K-cache and Flash Attention settings help reduce its footprint; this change does not provide disk-backed KV cache.
+- NOVA chooses a smaller context and batch on low-RAM devices. On a 4 GB phone the initial profile is normally 1,024 context tokens / 64 batch tokens, or 512 / 32 when very little RAM is free. The profile is recalculated before each model load.
+- Model mmap is not a guarantee that every model will load. A large 4B model may still cause storage page-ins, slow generation, or Android process termination. Start with a smaller model and compare sustained tokens/second before trying a larger quant.
+
+The setting is under **Settings → Model Memory → Hybrid mmap for model weights**. Changes take effect on the next model load. Keep this enabled on low-memory phones unless you are testing standard loading.
+
+Developers rebuilding the native binding should run **Actions → Update llama.cpp engine** on their feature branch. The workflow applies `tmp/patch_engine_hybrid.py` after the existing NOVA engine patches and commits the rebuilt AAR back to that branch.
+
 ## Build an APK on GitHub (recommended)
 
 You do **not** need Termux or Android Studio to use GitHub Actions.
