@@ -178,11 +178,14 @@ object NovaEngine {
         val engine = get(context)
         // Re-selecting the resident model must not tear down and reload its weights.
         // setSystemPrompt below still applies the current prompt and resets chat context.
-        val reuseLoadedModel = org.nova.ncie.ModelReusePolicy.canReuse(
-            activeModelPath,
-            path,
-            engine.state.value is InferenceEngine.State.ModelReady
-        )
+        val requestedHybridMemory = Settings(context.applicationContext).hybridMemory
+        val sameMemoryMode = activeMemoryPlan?.useMmap == requestedHybridMemory
+        val reuseLoadedModel = sameMemoryMode &&
+            org.nova.ncie.ModelReusePolicy.canReuse(
+                activeModelPath,
+                path,
+                engine.state.value is InferenceEngine.State.ModelReady
+            )
         if (!reuseLoadedModel) {
             ensureReady(engine)
             val memoryPlan = HybridMemory.forModel(
