@@ -126,6 +126,11 @@ object NovaEngine {
         }
     }
 
+    /** The memory settings applied on the most recent model load. */
+    @Volatile
+    var activeMemoryPlan: HybridMemory.Plan? = null
+        private set
+
     @Volatile
     private var activeSpecDecoding: Boolean? = null
 
@@ -180,6 +185,21 @@ object NovaEngine {
         )
         if (!reuseLoadedModel) {
             ensureReady(engine)
+            val memoryPlan = HybridMemory.forModel(
+                context.applicationContext,
+                path,
+                Settings(context.applicationContext).hybridMemory
+            )
+            // The JNI setter must run before loadModel(), because mmap and
+            // model parameters are consumed while llama.cpp loads the GGUF.
+            engine.configureMemory(
+                memoryPlan.contextSize,
+                memoryPlan.batchSize,
+                memoryPlan.useMmap,
+                memoryPlan.useMlock
+            )
+            activeMemoryPlan = memoryPlan
+            memoryPlan.warning?.let { NovaLog.quiet("HybridMemory", IllegalStateException(it)) }
             engine.loadModel(path)
         }
         // v9.33.79: read the model's own card, off the main thread. This is a
