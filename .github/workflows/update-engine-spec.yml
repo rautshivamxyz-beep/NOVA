@@ -5,6 +5,10 @@ on:
     branches:
       - hybrid-memory-llamacpp
 
+concurrency:
+  group: nova-llama-engine-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
@@ -73,6 +77,11 @@ jobs:
       - name: Commit new engine into NOVA
         run: |
           set -e
+          # The binding build can take several minutes. Fast-forward this
+          # workspace to the branch's latest app source before committing the
+          # AAR, so intervening UI/source commits are never overwritten.
+          git fetch origin "${GITHUB_REF_NAME}"
+          git reset --hard "origin/${GITHUB_REF_NAME}"
           cp llama.cpp/examples/llama.android/lib/build/outputs/aar/*.aar android/app/libs/llama-release.aar
           git config user.name "rautshivamxyz-beep"
           git config user.email "306575017+rautshivamxyz-beep@users.noreply.github.com"
