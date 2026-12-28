@@ -80,9 +80,15 @@ extern "C"
 JNIEXPORT jint JNICALL
 Java_com_arm_aichat_internal_InferenceEngineImpl_load(JNIEnv *env, jobject, jstring jmodel_path) {
     llama_model_params model_params = llama_model_default_params();
-    // Explicitly select mmap for storage-backed GGUF weights in Hybrid mode.
-    model_params.use_mmap = g_nova_use_mmap;
-    model_params.use_mlock = g_nova_use_mlock;
+    // llama.cpp at the pinned revision uses load_mode/lazy_mode (the older
+    // use_mmap/use_mlock fields no longer exist). Lazy mode reads supported
+    // tensor rows on demand from the mmap'd GGUF instead of eagerly reading
+    // every supported tensor. Do not mlock: Android must reclaim pages.
+    model_params.load_mode = g_nova_use_mmap
+        ? (g_nova_use_mlock ? LLAMA_LOAD_MODE_MMAP_MLOCK : LLAMA_LOAD_MODE_MMAP)
+        : (g_nova_use_mlock ? LLAMA_LOAD_MODE_MLOCK : LLAMA_LOAD_MODE_NONE);
+    model_params.lazy_mode = (g_nova_use_mmap && !g_nova_use_mlock)
+        ? LLAMA_LAZY_MODE_ON : LLAMA_LAZY_MODE_OFF;
 """)
 
     # 3. Once model metadata is available, do not request more context than
